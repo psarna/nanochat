@@ -52,6 +52,12 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "5e764a1d40d510daf35e07be9eb06e75770908c27d411ee6c92109c9840eaaf7"
 
 [[package]]
+name = "bpe-match"
+version = "0.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "25ca1f127641af2ee02ed9492c5549dfb923843fad0251c6c81f7d7e0930ca94"
+
+[[package]]
 name = "castaway"
 version = "0.2.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -359,6 +365,7 @@ name = "rustbpe"
 version = "0.1.0"
 dependencies = [
  "ahash",
+ "bpe-match",
  "compact_str",
  "dary_heap",
  "fancy-regex",

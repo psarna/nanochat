@@ -462,7 +462,7 @@ def enwik8_small(enwik8_path):
 def enwik8_large(enwik8_path):
     """Fixture providing 10MB of enwik8 for performance tests."""
     with open(enwik8_path, "r") as f:
-        return f.read(10**7)
+        return f.read(10**8)
 
 def time_function(func, *args, **kwargs):
     """Time a function call and return the result and elapsed time"""
@@ -561,7 +561,6 @@ def test_correctness(enwik8_small):
     print("✅ Tiktoken == RustBPE")
 
 
-@pytest.mark.slow
 def test_training_performance(enwik8_large):
     """Use a bigger dataset and compare the training speed of the optimized tokenizers (Python, Rust, HuggingFace)."""
     text = enwik8_large

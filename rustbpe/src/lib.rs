@@ -2,7 +2,6 @@ use std::cmp::Ordering;
 use std::collections::HashMap as StdHashMap;
 
 use dary_heap::OctonaryHeap;
-use fancy_regex::Regex;
 use pyo3::prelude::*;
 
 use ahash::{AHashMap, AHashSet};
@@ -21,8 +20,6 @@ pub struct Tokenizer {
     pub merges: StdHashMap<Pair, u32>,
     /// The regex pattern used for text splitting
     pub pattern: String,
-    /// Compiled regex for efficiency
-    compiled_pattern: Regex,
 }
 
 // ------------------------ internal helpers ------------------------
@@ -265,7 +262,6 @@ impl Tokenizer {
         Self {
             merges: StdHashMap::new(),
             pattern: String::new(),
-            compiled_pattern: Regex::new("").expect("Empty regex should be valid"),
         }
     }
 
@@ -285,10 +281,8 @@ impl Tokenizer {
         // Use provided pattern or default to GPT-4 pattern
         let pattern_str = pattern.unwrap_or_else(|| GPT4_PATTERN.to_string());
 
-        // Update the stored pattern and compile it
+        // Update the stored pattern
         self.pattern = pattern_str.clone();
-        self.compiled_pattern = Regex::new(&pattern_str)
-            .map_err(|e| pyo3::exceptions::PyValueError::new_err(format!("Invalid regex pattern: {}", e)))?;
 
         // Prepare a true Python iterator object
         let py_iter: pyo3::Py<pyo3::PyAny> = unsafe {
@@ -344,13 +338,12 @@ impl Tokenizer {
 
             total_sequences += buf.len() as u64;
 
-            let pattern = self.compiled_pattern.clone();
             let local: AHashMap<CompactString, i32> = py.allow_threads(|| {
                 buf.par_iter()
                     .map(|s| {
                         let mut m: AHashMap<CompactString, i32> = AHashMap::new();
-                        for mat in pattern.find_iter(s) {
-                            let piece = mat.expect("regex match failed").as_str();
+                        let matches = bpe_match::find_matches(s);
+                        for piece in matches {
                             *m.entry(CompactString::from(piece)).or_default() += 1;
                         }
                         m
@@ -425,13 +418,18 @@ impl Tokenizer {
         mergeable_ranks
     }
 
+    /// Get the text chunks from pattern matching (for testing)
+    pub fn get_chunks(&self, text: &str) -> Vec<String> {
+        bpe_match::find_matches(text).into_iter().map(|s| s.to_string()).collect()
+    }
+
     /// Encode a string into token IDs
     pub fn encode(&self, text: &str) -> Vec<u32> {
         let mut all_ids = Vec::new();
 
-        // Split text using the regex pattern
-        for m in self.compiled_pattern.find_iter(text) {
-            let chunk = m.expect("regex match failed").as_str();
+        // Split text using the hand-coded pattern
+        let matches = bpe_match::find_matches(text);
+        for chunk in matches {
 
             // Convert chunk to bytes then to u32 IDs
             let mut ids: Vec<u32> = chunk.bytes().map(|b| b as u32).collect();
